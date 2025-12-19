@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Belajar Akidah MI Kelas 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-float {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    .animate-fadeIn {
+      animation: fadeIn 0.5s ease-out;
+    }
+    
+    .btn-primary {
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    .card-hover {
+      transition: all 0.3s ease;
+    }
+    
+    .card-hover:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+    
+    .quiz-option {
+      transition: all 0.2s ease;
+    }
+    
+    .quiz-option:hover {
+      transform: scale(1.02);
+    }
+    
+    .quiz-option.correct {
+      background-color: #d1fae5;
+      border-color: #10b981;
+    }
+    
+    .quiz-option.incorrect {
+      background-color: #fee2e2;
+      border-color: #ef4444;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto"></div>
+  <script>
+    const defaultConfig = {
+      background_color: "#f0f9ff",
+      surface_color: "#ffffff",
+      text_color: "#1e293b",
+      primary_action_color: "#3b82f6",
+      secondary_action_color: "#8b5cf6",
+      font_family: "sans-serif",
+      font_size: 16,
+      site_title: "Belajar Akidah Kelas 3",
+      welcome_message: "Assalamu'alaikum Adik-adik!",
+      chapter1_title: "Kalimat Thayyibah",
+      chapter2_title: "Kisah Nabi Ibrahim dan Ismail"
+    };
+
+    let currentPage = 'home';
+    let currentChapter = null;
+    let currentQuiz = null;
+    let quizScore = 0;
+    let quizAnswers = [];
+    let isAdminLoggedIn = false;
+    let allQuizData = [];
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allQuizData = data;
+        if (currentPage === 'admin') {
+          renderAdminPanel();
+        }
+      }
+    };
+
+    async function initializeApp() {
+      const dataResult = await window.dataSdk.init(dataHandler);
+      if (!dataResult.isOk) {
+        console.error("Gagal menginisialisasi Data SDK");
+      }
+
+      const elementResult = window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+
+      renderPage();
+    }
+
+    function onConfigChange(config) {
+      renderPage();
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+            }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (value) => {
+              config.surface_color = value;
+              window.elementSdk.setConfig({ surface_color: value });
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              config.text_color = value;
+              window.elementSdk.setConfig({ text_color: value });
+            }
+          },
+          {
+            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => {
+              config.primary_action_color = value;
+              window.elementSdk.setConfig({ primary_action_color: value });
+            }
+          },
+          {
+            get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+            set: (value) => {
+              config.secondary_action_color = value;
+              window.elementSdk.setConfig({ secondary_action_color: value });
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (value) => {
+            config.font_family = value;
+            window.elementSdk.setConfig({ font_family: value });
+          }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (value) => {
+            config.font_size = value;
+            window.elementSdk.setConfig({ font_size: value });
+          }
+        }
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["site_title", config.site_title || defaultConfig.site_title],
+        ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+        ["chapter1_title", config.chapter1_title || defaultConfig.chapter1_title],
+        ["chapter2_title", config.chapter2_title || defaultConfig.chapter2_title]
+      ]);
+    }
+
+    function renderPage() {
+      const config = window.elementSdk?.config || defaultConfig;
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      const surfaceColor = config.surface_color || defaultConfig.surface_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const primaryColor = config.primary_action_color || defaultConfig.primary_action_color;
+      const secondaryColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+
+      const app = document.getElementById('app');
+      app.style.backgroundColor = backgroundColor;
+      app.style.color = textColor;
+      app.style.fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      let content = '';
+      
+      if (currentPage === 'home') {
+        content = renderHome(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentPage === 'materi') {
+        content = renderMateri(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentPage === 'chapter') {
+        content = renderChapter(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentPage === 'kuis') {
+        content = renderKuis(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentPage === 'bantuan') {
+        content = renderBantuan(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentPage === 'admin-login') {
+        content = renderAdminLogin(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentPage === 'admin') {
+        content = renderAdminPanel(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      }
+      
+      app.innerHTML = content;
+      attachEventListeners();
+    }
+
+    function renderHome(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      const siteTitle = config.site_title || defaultConfig.site_title;
+      const welcomeMessage = config.welcome_message || defaultConfig.welcome_message;
+      
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header class="text-center mb-8 animate-fadeIn">
+            <div class="inline-block mb-4">
+              <svg class="animate-float" width="${baseSize * 5}" height="${baseSize * 5}" viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="40" r="35" fill="${primaryColor}" opacity="0.2"/>
+                <path d="M40 15 L45 30 L60 30 L48 40 L53 55 L40 45 L27 55 L32 40 L20 30 L35 30 Z" fill="${primaryColor}"/>
+                <circle cx="40" cy="25" r="3" fill="${secondaryColor}"/>
+                <circle cx="50" cy="35" r="2" fill="${secondaryColor}"/>
+                <circle cx="30" cy="35" r="2" fill="${secondaryColor}"/>
+              </svg>
+            </div>
+            <h1 style="font-size: ${baseSize * 2.5}px; font-weight: 800; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">${siteTitle}</h1>
+            <p style="font-size: ${baseSize * 1.25}px; color: ${textColor}; margin-top: ${baseSize * 0.75}px;">${welcomeMessage}</p>
+          </header>
+
+          <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);" class="animate-fadeIn">
+              <h2 style="font-size: ${baseSize * 1.75}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">🎯 Tujuan Pembelajaran</h2>
+              <ul style="font-size: ${baseSize}px; line-height: 1.8; color: ${textColor}; padding-left: ${baseSize * 1.5}px;">
+                <li style="margin-bottom: ${baseSize * 0.5}px;">✨ Memahami dan mengamalkan kalimat thayyibah</li>
+                <li style="margin-bottom: ${baseSize * 0.5}px;">📖 Mengenal kisah keteladanan para nabi</li>
+                <li style="margin-bottom: ${baseSize * 0.5}px;">💚 Menumbuhkan akhlak mulia dalam kehidupan sehari-hari</li>
+                <li style="margin-bottom: ${baseSize * 0.5}px;">🤲 Meningkatkan keimanan kepada Allah SWT</li>
+              </ul>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: ${baseSize * 1.5}px; margin-bottom: ${baseSize * 1.5}px;">
+              <div onclick="navigateTo('materi')" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                <div style="font-size: ${baseSize * 3}px; margin-bottom: ${baseSize * 0.75}px;">📚</div>
+                <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">Materi</h3>
+                <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Pelajari materi Akidah dengan menyenangkan</p>
+              </div>
+
+              <div onclick="navigateTo('kuis')" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                <div style="font-size: ${baseSize * 3}px; margin-bottom: ${baseSize * 0.75}px;">🎮</div>
+                <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">Kuis</h3>
+                <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Uji pemahamanmu dengan kuis interaktif</p>
+              </div>
+
+              <div onclick="navigateTo('bantuan')" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                <div style="font-size: ${baseSize * 3}px; margin-bottom: ${baseSize * 0.75}px;">❓</div>
+                <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">Bantuan</h3>
+                <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Panduan menggunakan website</p>
+              </div>
+
+              <div onclick="navigateTo('admin-login')" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                <div style="font-size: ${baseSize * 3}px; margin-bottom: ${baseSize * 0.75}px;">🔐</div>
+                <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">Admin</h3>
+                <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Kelola konten pembelajaran</p>
+              </div>
+            </div>
+
+            <div style="background: linear-gradient(135deg, ${primaryColor}20, ${secondaryColor}20); border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center;" class="animate-fadeIn">
+              <p style="font-size: ${baseSize * 1.125}px; font-weight: 600; color: ${textColor};">💫 "Barangsiapa menempuh jalan untuk mencari ilmu, maka Allah akan memudahkan baginya jalan menuju surga" - HR. Muslim</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMateri(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      const chapter1Title = config.chapter1_title || defaultConfig.chapter1_title;
+      const chapter2Title = config.chapter2_title || defaultConfig.chapter2_title;
+      
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header style="margin-bottom: ${baseSize * 2}px;">
+            <button onclick="navigateTo('home')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+              ← Kembali ke Beranda
+            </button>
+            <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; text-align: center;">📚 Materi Pembelajaran</h1>
+          </header>
+
+          <div style="max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: ${baseSize * 1.5}px;">
+            <div onclick="openChapter(1)" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <div style="background: ${primaryColor}20; width: ${baseSize * 4}px; height: ${baseSize * 4}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                <span style="font-size: ${baseSize * 2}px;">🤲</span>
+              </div>
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; text-align: center; margin-bottom: ${baseSize * 0.75}px;">Bab 1</h2>
+              <h3 style="font-size: ${baseSize * 1.125}px; font-weight: 600; color: ${textColor}; text-align: center; margin-bottom: ${baseSize}px;">${chapter1Title}</h3>
+              <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; text-align: center; line-height: 1.6;">Pelajari kalimat-kalimat baik yang disukai Allah SWT</p>
+            </div>
+
+            <div onclick="openChapter(2)" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <div style="background: ${secondaryColor}20; width: ${baseSize * 4}px; height: ${baseSize * 4}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                <span style="font-size: ${baseSize * 2}px;">📖</span>
+              </div>
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${secondaryColor}; text-align: center; margin-bottom: ${baseSize * 0.75}px;">Bab 2</h2>
+              <h3 style="font-size: ${baseSize * 1.125}px; font-weight: 600; color: ${textColor}; text-align: center; margin-bottom: ${baseSize}px;">${chapter2Title}</h3>
+              <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; text-align: center; line-height: 1.6;">Kisah teladan tentang ketaatan kepada Allah</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChapter(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      if (currentChapter === 1) {
+        return renderChapter1(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      } else if (currentChapter === 2) {
+        return renderChapter2(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize);
+      }
+      return '';
+    }
+
+    function renderChapter1(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      const chapter1Title = config.chapter1_title || defaultConfig.chapter1_title;
+      
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header style="margin-bottom: ${baseSize * 2}px;">
+            <button onclick="navigateTo('materi')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+              ← Kembali ke Materi
+            </button>
+            <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; text-align: center;">Bab 1: ${chapter1Title}</h1>
+          </header>
+
+          <div style="max-width: 900px; margin: 0 auto;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">📖 Pengertian Kalimat Thayyibah</h2>
+              <p style="font-size: ${baseSize}px; line-height: 1.8; color: ${textColor}; margin-bottom: ${baseSize}px;">
+                Kalimat Thayyibah adalah kalimat-kalimat baik yang disukai oleh Allah SWT. Kalimat ini mengandung pujian dan dzikir kepada Allah. Dengan mengucapkan kalimat thayyibah, kita akan mendapat pahala dan ridho dari Allah.
+              </p>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 1.5}px;">✨ Contoh Kalimat Thayyibah</h2>
+              
+              <div style="display: grid; gap: ${baseSize}px;">
+                <div style="background: ${primaryColor}10; border-left: 4px solid ${primaryColor}; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">🌟 Bismillah</h3>
+                  <p style="font-size: ${baseSize}px; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;"><strong>Artinya:</strong> Dengan menyebut nama Allah</p>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};"><strong>Kapan diucapkan:</strong> Sebelum melakukan aktivitas (makan, minum, belajar, dll)</p>
+                </div>
+
+                <div style="background: ${secondaryColor}10; border-left: 4px solid ${secondaryColor}; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">💚 Alhamdulillah</h3>
+                  <p style="font-size: ${baseSize}px; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;"><strong>Artinya:</strong> Segala puji bagi Allah</p>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};"><strong>Kapan diucapkan:</strong> Setelah selesai melakukan sesuatu, atau saat mendapat nikmat</p>
+                </div>
+
+                <div style="background: ${primaryColor}10; border-left: 4px solid ${primaryColor}; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">✨ Subhanallah</h3>
+                  <p style="font-size: ${baseSize}px; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;"><strong>Artinya:</strong> Maha Suci Allah</p>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};"><strong>Kapan diucapkan:</strong> Saat melihat keajaiban ciptaan Allah atau merasa kagum</p>
+                </div>
+
+                <div style="background: ${secondaryColor}10; border-left: 4px solid ${secondaryColor}; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px;">
+                  <h3 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">🌙 Allahu Akbar</h3>
+                  <p style="font-size: ${baseSize}px; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;"><strong>Artinya:</strong> Allah Maha Besar</p>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};"><strong>Kapan diucapkan:</strong> Saat takbir dalam shalat atau mengagungkan Allah</p>
+                </div>
+              </div>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">🎯 Contoh Penggunaan Sehari-hari</h2>
+              <ul style="font-size: ${baseSize}px; line-height: 2; color: ${textColor}; padding-left: ${baseSize * 1.5}px;">
+                <li>🍽️ Sebelum makan: <strong>Bismillah</strong></li>
+                <li>😊 Setelah makan: <strong>Alhamdulillah</strong></li>
+                <li>🌈 Melihat pelangi: <strong>Subhanallah</strong></li>
+                <li>🤲 Memulai shalat: <strong>Allahu Akbar</strong></li>
+                <li>📖 Sebelum belajar: <strong>Bismillah</strong></li>
+                <li>✅ Selesai belajar: <strong>Alhamdulillah</strong></li>
+              </ul>
+            </div>
+
+            <div style="background: linear-gradient(135deg, ${primaryColor}20, ${secondaryColor}20); border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center;">
+              <p style="font-size: ${baseSize}px; font-weight: 600; color: ${textColor};">💫 Yuk, biasakan mengucapkan kalimat thayyibah setiap hari!</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChapter2(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      const chapter2Title = config.chapter2_title || defaultConfig.chapter2_title;
+      
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header style="margin-bottom: ${baseSize * 2}px;">
+            <button onclick="navigateTo('materi')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+              ← Kembali ke Materi
+            </button>
+            <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; text-align: center;">Bab 2: ${chapter2Title}</h1>
+          </header>
+
+          <div style="max-width: 900px; margin: 0 auto;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <div style="text-align: center; font-size: ${baseSize * 4}px; margin-bottom: ${baseSize}px;">🕌</div>
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px; text-align: center;">Kisah Nabi Ibrahim dan Nabi Ismail AS</h2>
+              
+              <div style="font-size: ${baseSize}px; line-height: 1.8; color: ${textColor};">
+                <p style="margin-bottom: ${baseSize}px;">
+                  Dahulu kala, Nabi Ibrahim AS adalah seorang nabi yang sangat taat kepada Allah SWT. Beliau memiliki seorang putra yang sangat dicintai bernama Ismail.
+                </p>
+                
+                <p style="margin-bottom: ${baseSize}px;">
+                  Suatu malam, Nabi Ibrahim AS bermimpi menerima perintah dari Allah untuk menyembelih putranya, Ismail. Mimpi seorang nabi adalah wahyu dari Allah yang harus dilaksanakan.
+                </p>
+                
+                <p style="margin-bottom: ${baseSize}px;">
+                  Dengan berat hati, Nabi Ibrahim menceritakan mimpinya kepada Ismail. Ismail adalah anak yang sangat patuh kepada ayah dan Allah. Ia berkata, <em>"Wahai ayahku, lakukanlah apa yang diperintahkan kepadamu. Insya Allah ayah akan mendapatiku termasuk orang-orang yang sabar."</em>
+                </p>
+                
+                <p style="margin-bottom: ${baseSize}px;">
+                  Ketika Nabi Ibrahim hendak melaksanakan perintah Allah, tiba-tiba Allah menurunkan seekor kambing dari surga sebagai pengganti Ismail. Allah sangat senang dengan ketaatan Nabi Ibrahim dan Nabi Ismail.
+                </p>
+              </div>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 1.5}px;">⭐ Nilai Keteladanan</h2>
+              
+              <div style="display: grid; gap: ${baseSize}px;">
+                <div style="background: ${primaryColor}10; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border-left: 4px solid ${primaryColor};">
+                  <h3 style="font-size: ${baseSize * 1.125}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">🤲 Taat kepada Allah</h3>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Nabi Ibrahim selalu melaksanakan perintah Allah meskipun berat. Kita juga harus taat menjalankan perintah Allah seperti shalat, puasa, dan berbuat baik.</p>
+                </div>
+
+                <div style="background: ${secondaryColor}10; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border-left: 4px solid ${secondaryColor};">
+                  <h3 style="font-size: ${baseSize * 1.125}px; font-weight: 700; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">💪 Sabar menghadapi ujian</h3>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Nabi Ibrahim dan Ismail sabar menghadapi ujian dari Allah. Kita juga harus sabar saat menghadapi kesulitan dalam belajar atau kehidupan.</p>
+                </div>
+
+                <div style="background: ${primaryColor}10; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border-left: 4px solid ${primaryColor};">
+                  <h3 style="font-size: ${baseSize * 1.125}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 0.5}px;">👨‍👦 Patuh kepada orang tua</h3>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Nabi Ismail sangat patuh kepada ayahnya. Kita juga harus patuh dan hormat kepada orang tua kita.</p>
+                </div>
+
+                <div style="background: ${secondaryColor}10; padding: ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border-left: 4px solid ${secondaryColor};">
+                  <h3 style="font-size: ${baseSize * 1.125}px; font-weight: 700; color: ${secondaryColor}; margin-bottom: ${baseSize * 0.5}px;">💚 Ridho Allah adalah yang utama</h3>
+                  <p style="font-size: ${baseSize * 0.875}px; color: ${textColor};">Nabi Ibrahim mendahulukan perintah Allah di atas segalanya. Kita juga harus selalu mengutamakan ridho Allah dalam setiap tindakan.</p>
+                </div>
+              </div>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">📝 Hikmah yang Dapat Diambil</h2>
+              <ul style="font-size: ${baseSize}px; line-height: 2; color: ${textColor}; padding-left: ${baseSize * 1.5}px;">
+                <li>🌟 Selalu taat kepada perintah Allah SWT</li>
+                <li>💎 Bersabar dalam menghadapi ujian hidup</li>
+                <li>👪 Hormat dan patuh kepada orang tua</li>
+                <li>🤲 Berserah diri sepenuhnya kepada Allah</li>
+                <li>❤️ Allah akan selalu memberikan jalan keluar bagi orang yang beriman</li>
+              </ul>
+            </div>
+
+            <div style="background: linear-gradient(135deg, ${primaryColor}20, ${secondaryColor}20); border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center;">
+              <p style="font-size: ${baseSize}px; font-weight: 600; color: ${textColor};">🌙 Kisah ini diperingati setiap tahun pada Hari Raya Idul Adha</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKuis(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      const chapter1Title = config.chapter1_title || defaultConfig.chapter1_title;
+      const chapter2Title = config.chapter2_title || defaultConfig.chapter2_title;
+      
+      if (currentQuiz === null) {
+        return `
+          <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+            <header style="margin-bottom: ${baseSize * 2}px;">
+              <button onclick="navigateTo('home')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+                ← Kembali ke Beranda
+              </button>
+              <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; text-align: center;">🎮 Pilih Kuis</h1>
+            </header>
+
+            <div style="max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: ${baseSize * 1.5}px;">
+              <div onclick="startQuiz(1)" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                <div style="background: ${primaryColor}20; width: ${baseSize * 4}px; height: ${baseSize * 4}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                  <span style="font-size: ${baseSize * 2}px;">🤲</span>
+                </div>
+                <h2 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${primaryColor}; text-align: center; margin-bottom: ${baseSize * 0.75}px;">Kuis Bab 1</h2>
+                <h3 style="font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; text-align: center; margin-bottom: ${baseSize * 0.75}px;">${chapter1Title}</h3>
+                <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; text-align: center;">5 Soal Pilihan Ganda</p>
+              </div>
+
+              <div onclick="startQuiz(2)" class="card-hover" style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; cursor: pointer; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+                <div style="background: ${secondaryColor}20; width: ${baseSize * 4}px; height: ${baseSize * 4}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto ${baseSize}px;">
+                  <span style="font-size: ${baseSize * 2}px;">📖</span>
+                </div>
+                <h2 style="font-size: ${baseSize * 1.25}px; font-weight: 700; color: ${secondaryColor}; text-align: center; margin-bottom: ${baseSize * 0.75}px;">Kuis Bab 2</h2>
+                <h3 style="font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; text-align: center; margin-bottom: ${baseSize * 0.75}px;">${chapter2Title}</h3>
+                <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; text-align: center;">5 Soal Pilihan Ganda</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const quizData = getQuizQuestions(currentQuiz);
+      const currentQ = quizData[quizAnswers.length];
+      const isComplete = quizAnswers.length >= quizData.length;
+
+      if (isComplete) {
+        const percentage = Math.round((quizScore / quizData.length) * 100);
+        let message = '';
+        let emoji = '';
+        
+        if (percentage >= 80) {
+          message = 'MasyaAllah! Kamu hebat sekali! 🌟';
+          emoji = '🎉';
+        } else if (percentage >= 60) {
+          message = 'Alhamdulillah! Kamu sudah bagus! 👍';
+          emoji = '😊';
+        } else {
+          message = 'Tetap semangat! Ayo belajar lagi! 💪';
+          emoji = '📚';
+        }
+
+        return `
+          <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+            <div style="max-width: 600px; margin: 0 auto;">
+              <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 3}px; text-align: center; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);">
+                <div style="font-size: ${baseSize * 5}px; margin-bottom: ${baseSize}px;">${emoji}</div>
+                <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; margin-bottom: ${baseSize}px;">Kuis Selesai!</h1>
+                <p style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Skor: ${quizScore}/${quizData.length}</p>
+                <p style="font-size: ${baseSize * 1.25}px; font-weight: 600; color: ${secondaryColor}; margin-bottom: ${baseSize * 2}px;">${percentage}%</p>
+                <div style="background: ${primaryColor}20; border-radius: ${baseSize * 0.5}px; padding: ${baseSize * 1.5}px; margin-bottom: ${baseSize * 2}px;">
+                  <p style="font-size: ${baseSize * 1.25}px; font-weight: 600; color: ${textColor};">${message}</p>
+                </div>
+                <div style="display: flex; gap: ${baseSize}px; justify-content: center; flex-wrap: wrap;">
+                  <button onclick="startQuiz(${currentQuiz})" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize}px ${baseSize * 2}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px;">
+                    🔄 Ulangi Kuis
+                  </button>
+                  <button onclick="navigateTo('kuis')" class="btn-primary" style="background: ${secondaryColor}; color: white; padding: ${baseSize}px ${baseSize * 2}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px;">
+                    📚 Pilih Kuis Lain
+                  </button>
+                  <button onclick="navigateTo('home')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize}px ${baseSize * 2}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px;">
+                    🏠 Kembali ke Beranda
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header style="margin-bottom: ${baseSize * 2}px;">
+            <button onclick="navigateTo('kuis')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+              ← Kembali
+            </button>
+            <div style="text-align: center;">
+              <p style="font-size: ${baseSize}px; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Pertanyaan ${quizAnswers.length + 1} dari ${quizData.length}</p>
+              <div style="background: ${surfaceColor}; border-radius: ${baseSize * 2}px; height: ${baseSize * 0.5}px; overflow: hidden;">
+                <div style="background: ${primaryColor}; height: 100%; width: ${((quizAnswers.length + 1) / quizData.length) * 100}%; transition: width 0.3s ease;"></div>
+              </div>
+            </div>
+          </header>
+
+          <div style="max-width: 800px; margin: 0 auto;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 1.5}px; line-height: 1.5;">${currentQ.question}</h2>
+              
+              <div style="display: grid; gap: ${baseSize}px;">
+                ${currentQ.options.map((opt, idx) => `
+                  <button onclick="selectAnswer(${idx})" class="quiz-option" style="background: ${surfaceColor}; border: 3px solid ${primaryColor}30; border-radius: ${baseSize * 0.75}px; padding: ${baseSize * 1.25}px; text-align: left; cursor: pointer; font-size: ${baseSize}px; color: ${textColor}; font-weight: 500;">
+                    ${String.fromCharCode(65 + idx)}. ${opt}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="background: ${primaryColor}20; border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center;">
+              <p style="font-size: ${baseSize}px; color: ${textColor};">✨ Pilih jawaban yang menurutmu paling tepat!</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBantuan(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header style="margin-bottom: ${baseSize * 2}px;">
+            <button onclick="navigateTo('home')" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+              ← Kembali ke Beranda
+            </button>
+            <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; text-align: center;">❓ Bantuan</h1>
+          </header>
+
+          <div style="max-width: 900px; margin: 0 auto;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">📱 Cara Menggunakan Website</h2>
+              <ol style="font-size: ${baseSize}px; line-height: 2; color: ${textColor}; padding-left: ${baseSize * 1.5}px;">
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Klik menu <strong>Materi</strong> untuk belajar materi Akidah</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Baca materi dengan seksama dan pahami setiap penjelasan</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Setelah belajar, klik menu <strong>Kuis</strong> untuk menguji pemahaman</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Pilih kuis sesuai bab yang sudah dipelajari</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Kerjakan kuis dengan teliti dan cek skormu di akhir</li>
+              </ol>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">🎮 Cara Mengerjakan Kuis</h2>
+              <ol style="font-size: ${baseSize}px; line-height: 2; color: ${textColor}; padding-left: ${baseSize * 1.5}px;">
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Baca soal dengan cermat</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Klik salah satu pilihan jawaban yang menurutmu benar</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Jawaban akan langsung dinilai dan kamu akan lanjut ke soal berikutnya</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Setelah semua soal selesai, kamu akan melihat skor dan pesan motivasi</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Kamu bisa mengulang kuis kapan saja untuk belajar lebih baik</li>
+              </ol>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize}px;">👨‍🏫 Panduan untuk Guru</h2>
+              <ul style="font-size: ${baseSize}px; line-height: 2; color: ${textColor}; padding-left: ${baseSize * 1.5}px;">
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Gunakan menu <strong>Admin</strong> untuk mengelola konten (password: adminakidah)</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Di panel admin, Anda dapat menambah, mengedit, atau menghapus soal kuis</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Pastikan soal sesuai dengan tingkat pemahaman siswa kelas 3 MI</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Pantau progress siswa dan berikan motivasi untuk terus belajar</li>
+                <li style="margin-bottom: ${baseSize * 0.75}px;">Website dapat diakses di HP maupun laptop</li>
+              </ul>
+            </div>
+
+            <div style="background: linear-gradient(135deg, ${primaryColor}20, ${secondaryColor}20); border-radius: ${baseSize}px; padding: ${baseSize * 1.5}px; text-align: center;">
+              <p style="font-size: ${baseSize}px; font-weight: 600; color: ${textColor};">💡 Tips: Belajar dengan rutin setiap hari akan membuat kamu lebih paham!</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminLogin(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px; display: flex; align-items: center; justify-content: center;">
+          <div style="max-width: 500px; width: 100%;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 3}px; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);">
+              <div style="text-align: center; margin-bottom: ${baseSize * 2}px;">
+                <div style="font-size: ${baseSize * 4}px; margin-bottom: ${baseSize}px;">🔐</div>
+                <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor};">Login Admin</h1>
+              </div>
+
+              <form id="adminLoginForm" onsubmit="handleAdminLogin(event)">
+                <div style="margin-bottom: ${baseSize * 1.5}px;">
+                  <label for="adminPassword" style="display: block; font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Password:</label>
+                  <input type="password" id="adminPassword" required style="width: 100%; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%; background: ${primaryColor}; color: white; padding: ${baseSize}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; font-weight: 600;">
+                  Masuk
+                </button>
+              </form>
+
+              <div id="loginError" style="margin-top: ${baseSize}px; padding: ${baseSize}px; border-radius: ${baseSize * 0.5}px; background: #fee2e2; color: #991b1b; font-size: ${baseSize * 0.875}px; display: none;">
+                Password salah! Coba lagi.
+              </div>
+
+              <button onclick="navigateTo('home')" class="btn-primary" style="width: 100%; margin-top: ${baseSize}px; background: ${secondaryColor}; color: white; padding: ${baseSize}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px;">
+                Kembali ke Beranda
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminPanel(config, surfaceColor, textColor, primaryColor, secondaryColor, baseSize) {
+      const quizzes = allQuizData;
+      
+      return `
+        <div class="min-h-full" style="padding: ${baseSize * 1.5}px;">
+          <header style="margin-bottom: ${baseSize * 2}px;">
+            <button onclick="logoutAdmin()" class="btn-primary" style="background: ${secondaryColor}; color: white; padding: ${baseSize * 0.75}px ${baseSize * 1.5}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; margin-bottom: ${baseSize}px;">
+              🚪 Logout
+            </button>
+            <h1 style="font-size: ${baseSize * 2}px; font-weight: 800; color: ${primaryColor}; text-align: center;">⚙️ Panel Admin</h1>
+          </header>
+
+          <div style="max-width: 1200px; margin: 0 auto;">
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; margin-bottom: ${baseSize * 1.5}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 1.5}px;">➕ Tambah Soal Kuis</h2>
+              
+              <form id="addQuizForm" onsubmit="handleAddQuiz(event)">
+                <div style="margin-bottom: ${baseSize}px;">
+                  <label for="quizChapter" style="display: block; font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Pilih Bab:</label>
+                  <select id="quizChapter" required style="width: 100%; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                    <option value="1">Bab 1: ${config.chapter1_title || defaultConfig.chapter1_title}</option>
+                    <option value="2">Bab 2: ${config.chapter2_title || defaultConfig.chapter2_title}</option>
+                  </select>
+                </div>
+
+                <div style="margin-bottom: ${baseSize}px;">
+                  <label for="quizQuestion" style="display: block; font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Pertanyaan:</label>
+                  <textarea id="quizQuestion" required rows="3" style="width: 100%; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; resize: vertical; box-sizing: border-box;"></textarea>
+                </div>
+
+                <div style="margin-bottom: ${baseSize}px;">
+                  <label style="display: block; font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Pilihan Jawaban:</label>
+                  <input type="text" id="option1" required placeholder="Pilihan A" style="width: 100%; margin-bottom: ${baseSize * 0.5}px; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                  <input type="text" id="option2" required placeholder="Pilihan B" style="width: 100%; margin-bottom: ${baseSize * 0.5}px; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                  <input type="text" id="option3" required placeholder="Pilihan C" style="width: 100%; margin-bottom: ${baseSize * 0.5}px; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                  <input type="text" id="option4" required placeholder="Pilihan D" style="width: 100%; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                </div>
+
+                <div style="margin-bottom: ${baseSize * 1.5}px;">
+                  <label for="correctAnswer" style="display: block; font-size: ${baseSize}px; font-weight: 600; color: ${textColor}; margin-bottom: ${baseSize * 0.5}px;">Jawaban Benar (A/B/C/D):</label>
+                  <select id="correctAnswer" required style="width: 100%; padding: ${baseSize}px; border: 2px solid ${primaryColor}30; border-radius: ${baseSize * 0.5}px; font-size: ${baseSize}px; color: ${textColor}; box-sizing: border-box;">
+                    <option value="0">A</option>
+                    <option value="1">B</option>
+                    <option value="2">C</option>
+                    <option value="3">D</option>
+                  </select>
+                </div>
+
+                <button type="submit" id="addQuizBtn" class="btn-primary" style="background: ${primaryColor}; color: white; padding: ${baseSize}px ${baseSize * 2}px; border-radius: ${baseSize * 0.5}px; border: none; cursor: pointer; font-size: ${baseSize}px; font-weight: 600;">
+                  ➕ Tambah Soal
+                </button>
+              </form>
+            </div>
+
+            <div style="background: ${surfaceColor}; border-radius: ${baseSize}px; padding: ${baseSize * 2}px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);">
+              <h2 style="font-size: ${baseSize * 1.5}px; font-weight: 700; color: ${primaryColor}; margin-bottom: ${baseSize * 1.5}px;">📝 Daftar Soal Kuis</h2>
+              
+              ${quizzes.length === 0 ? `
+                <p style="font-size: ${baseSize}px; color: ${textColor}; text-align: center; padding: ${baseSize * 2}px;">Belum ada soal kuis. Tambahkan soal pertama Anda!</p>
+              ` : `
+                <div style="display: grid; gap: ${baseSize}px;">
+                  ${quizzes.map((quiz, idx) => `
+                    <div style="background: ${primaryColor}10; border-radius: ${baseSize * 0.5}px; padding: ${baseSize * 1.5}px; border-left: 4px solid ${quiz.chapter === '1' ? primaryColor : secondaryColor};">
+                      <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: ${baseSize * 0.5}px;">
+                        <h3 style="font-size: ${baseSize}px; font-weight: 700; color: ${textColor}; flex: 1;">Bab ${quiz.chapter} - Soal ${idx + 1}</h3>
+                        <button onclick="deleteQuiz('${quiz.__backendId}')" class="btn-primary" style="background: #ef4444; color: white; padding: ${baseSize * 0.5}px ${baseSize}px; border-radius: ${baseSize * 0.375}px; border: none; cursor: pointer; font-size: ${baseSize * 0.875}px;">
+                          🗑️ Hapus
+                        </button>
+                      </div>
+                      <p style="font-size: ${baseSize * 0.875}px; color: ${textColor}; margin-bottom: ${baseSize * 0.75}px;"><strong>Pertanyaan:</strong> ${quiz.question}</p>
+                      <p style="font-size: ${baseSize * 0.75}px; color: ${textColor};"><strong>Jawaban benar:</strong> ${JSON.parse(quiz.options)[parseInt(quiz.correct_answer)]}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getQuizQuestions(chapter) {
+      const customQuizzes = allQuizData
+        .filter(q => q.chapter === String(chapter))
+        .map(q => ({
+          question: q.question,
+          options: JSON.parse(q.options),
+          correctAnswer: parseInt(q.correct_answer)
+        }));
+
+      if (customQuizzes.length > 0) {
+        return customQuizzes;
+      }
+
+      if (chapter === 1) {
+        return [
+          {
+            question: "Apa arti dari kalimat 'Bismillah'?",
+            options: ["Segala puji bagi Allah", "Dengan menyebut nama Allah", "Allah Maha Besar", "Maha Suci Allah"],
+            correctAnswer: 1
+          },
+          {
+            question: "Kapan kita mengucapkan 'Alhamdulillah'?",
+            options: ["Sebelum makan", "Saat tidur", "Setelah menerima nikmat", "Saat bangun tidur"],
+            correctAnswer: 2
+          },
+          {
+            question: "Kalimat yang diucapkan saat takbir dalam shalat adalah...",
+            options: ["Bismillah", "Subhanallah", "Allahu Akbar", "Alhamdulillah"],
+            correctAnswer: 2
+          },
+          {
+            question: "Apa arti 'Subhanallah'?",
+            options: ["Allah Maha Besar", "Maha Suci Allah", "Segala puji bagi Allah", "Dengan nama Allah"],
+            correctAnswer: 1
+          },
+          {
+            question: "Kalimat thayyibah yang diucapkan sebelum melakukan aktivitas adalah...",
+            options: ["Alhamdulillah", "Subhanallah", "Bismillah", "Allahu Akbar"],
+            correctAnswer: 2
+          }
+        ];
+      } else if (chapter === 2) {
+        return [
+          {
+            question: "Siapa nama putra Nabi Ibrahim yang akan disembelih?",
+            options: ["Nabi Ishaq", "Nabi Ismail", "Nabi Musa", "Nabi Yusuf"],
+            correctAnswer: 1
+          },
+          {
+            question: "Apa yang diperintahkan Allah kepada Nabi Ibrahim dalam mimpinya?",
+            options: ["Membangun masjid", "Menyembelih putranya", "Pergi haji", "Berdakwah"],
+            correctAnswer: 1
+          },
+          {
+            question: "Sikap Nabi Ismail saat tahu akan disembelih adalah...",
+            options: ["Menolak", "Marah", "Patuh dan sabar", "Sedih"],
+            correctAnswer: 2
+          },
+          {
+            question: "Apa yang diturunkan Allah sebagai pengganti Nabi Ismail?",
+            options: ["Kambing", "Sapi", "Unta", "Ayam"],
+            correctAnswer: 0
+          },
+          {
+            question: "Nilai keteladanan apa yang dapat kita ambil dari kisah Nabi Ibrahim dan Ismail?",
+            options: ["Sombong", "Malas", "Taat kepada Allah", "Kikir"],
+            correctAnswer: 2
+          }
+        ];
+      }
+      return [];
+    }
+
+    function attachEventListeners() {
+      // Event listeners sudah terpasang via onclick di HTML
+    }
+
+    function navigateTo(page) {
+      currentPage = page;
+      renderPage();
+    }
+
+    function openChapter(chapter) {
+      currentChapter = chapter;
+      currentPage = 'chapter';
+      renderPage();
+    }
+
+    function startQuiz(chapter) {
+      currentQuiz = chapter;
+      quizScore = 0;
+      quizAnswers = [];
+      currentPage = 'kuis';
+      renderPage();
+    }
+
+    function selectAnswer(answerIndex) {
+      const quizData = getQuizQuestions(currentQuiz);
+      const currentQ = quizData[quizAnswers.length];
+      
+      quizAnswers.push(answerIndex);
+      
+      if (answerIndex === currentQ.correctAnswer) {
+        quizScore++;
+      }
+      
+      renderPage();
+    }
+
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const password = document.getElementById('adminPassword').value;
+      const errorDiv = document.getElementById('loginError');
+      
+      if (password === 'adminakidah') {
+        isAdminLoggedIn = true;
+        currentPage = 'admin';
+        renderPage();
+      } else {
+        errorDiv.style.display = 'block';
+        setTimeout(() => {
+          errorDiv.style.display = 'none';
+        }, 3000);
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      navigateTo('home');
+    }
+
+    async function handleAddQuiz(event) {
+      event.preventDefault();
+      
+      const button = document.getElementById('addQuizBtn');
+      button.disabled = true;
+      button.textContent = 'Menambahkan...';
+      
+      if (allQuizData.length >= 999) {
+        alert('Batas maksimum 999 soal telah tercapai. Harap hapus beberapa soal terlebih dahulu.');
+        button.disabled = false;
+        button.textContent = '➕ Tambah Soal';
+        return;
+      }
+      
+      const chapter = document.getElementById('quizChapter').value;
+      const question = document.getElementById('quizQuestion').value;
+      const options = [
+        document.getElementById('option1').value,
+        document.getElementById('option2').value,
+        document.getElementById('option3').value,
+        document.getElementById('option4').value
+      ];
+      const correctAnswer = document.getElementById('correctAnswer').value;
+      
+      const quizData = {
+        id: Date.now().toString(),
+        type: 'quiz',
+        chapter: chapter,
+        question: question,
+        options: JSON.stringify(options),
+        correct_answer: correctAnswer,
+        created_at: new Date().toISOString()
+      };
+      
+      const result = await window.dataSdk.create(quizData);
+      
+      if (result.isOk) {
+        document.getElementById('addQuizForm').reset();
+        button.disabled = false;
+        button.textContent = '➕ Tambah Soal';
+      } else {
+        alert('Gagal menambahkan soal. Silakan coba lagi.');
+        button.disabled = false;
+        button.textContent = '➕ Tambah Soal';
+      }
+    }
+
+    async function deleteQuiz(backendId) {
+      const quiz = allQuizData.find(q => q.__backendId === backendId);
+      if (!quiz) return;
+      
+      const confirmed = confirm('Apakah Anda yakin ingin menghapus soal ini?');
+      if (!confirmed) return;
+      
+      const result = await window.dataSdk.delete(quiz);
+      
+      if (!result.isOk) {
+        alert('Gagal menghapus soal. Silakan coba lagi.');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeApp);
+    } else {
+      initializeApp();
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b03b158a723a07a',t:'MTc2NjExMzY3OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
